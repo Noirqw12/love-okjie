@@ -81,8 +81,8 @@
   .term-title{margin-left:14px;font-size:10px;color:var(--mute);letter-spacing:.24em;text-transform:uppercase}
   .term-title b{color:var(--dim);font-weight:500}
   .term-body{padding:32px 28px 34px;min-height:360px;font-size:13.5px;line-height:2.15;color:#D8D3CA}
-  .term-body .line{white-space:pre-wrap;word-break:break-all;opacity:0;animation:lineIn .3s ease forwards}
-  @keyframes lineIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  .term-body .line{white-space:pre-wrap;word-break:break-all;animation:lineIn .3s ease}
+  @keyframes lineIn{from{transform:translateY(5px)}to{transform:none}}
   .term-status{
     display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
     padding:12px 18px;border-top:1px solid var(--hair-2);
@@ -400,7 +400,8 @@
   .commit-list::before{content:"";position:absolute;left:7.5px;top:12px;bottom:14px;width:1px;
     background:linear-gradient(180deg,rgba(198,164,104,.55),rgba(198,164,104,.20) 45%,rgba(198,164,104,.04))}
   .commit{position:relative;padding:9px 0 9px 2px;cursor:pointer;
-    opacity:0;transform:translateY(10px);transition:opacity .7s ease,transform .7s ease}
+    opacity:1;transition:opacity .7s ease,transform .7s ease}
+  .commit-list.reveal .commit{opacity:0;transform:translateY(10px)}
   .commit.on{opacity:1;transform:none}
   .commit::before{content:"";position:absolute;left:-20px;top:15px;width:7px;height:7px;border-radius:50%;
     background:#0A0A0B;border:1px solid rgba(198,164,104,.55);transition:.35s}
@@ -479,7 +480,7 @@
   .it-log::-webkit-scrollbar{width:6px}
   .it-log::-webkit-scrollbar-thumb{background:rgba(198,164,104,.3);border-radius:3px}
   .it-log::-webkit-scrollbar-track{background:transparent}
-  .it-log .log-line{opacity:0;animation:lineIn .24s ease forwards;white-space:pre-wrap;word-break:break-all}
+  .it-log .log-line{animation:lineIn .24s ease;white-space:pre-wrap;word-break:break-all}
   .it-input-row{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:14px;border-top:1px solid var(--hair-2);font-family:"Fira Code",monospace;font-size:13px}
   .it-input-row .c-prompt{flex:none}
   .it-input-row input{
@@ -575,7 +576,32 @@
         <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
         <span class="term-title mono">love.you — zsh — <b>80×24</b></span>
       </div>
-      <div class="term-body mono" id="termBody"></div>
+      <div class="term-body mono" id="termBody">
+        <div class="line"><span class="c-prompt">$</span> <span class="c-cmd">git init love --destiny</span></div>
+        <div class="line"><span class="c-ok">[OK] 已初始化「我们」仓库，分支：forever</span></div>
+        <div class="line">&nbsp;</div>
+        <div class="line"><span class="c-prompt">$</span> <span class="c-cmd">cat you_and_me.js</span></div>
+        <div class="line"><span class="c-dim">const heart = new Heart({ owner: "me", target: "you" });</span></div>
+        <div class="line"><span class="c-dim">heart.start(); // 从那一天起，再也没停过</span></div>
+        <div class="line">&nbsp;</div>
+        <div class="line"><span class="c-prompt">$</span> <span class="c-cmd">./compile us.sh</span></div>
+        <div class="line"><span class="c-ok">Compiling our everyday... done. 0 warnings, 0 errors.</span></div>
+        <div class="line">&nbsp;</div>
+        <div class="line"><span class="c-prompt">$</span> <span class="c-cmd">love --test --forever</span></div>
+        <div class="line"><span class="c-err">Error:</span> <span class="c-heart">找不到「不喜欢你」的测试用例。</span></div>
+        <div class="line"><span class="c-heart">已自动跳过。生命体征：心跳加速，一切正常。</span></div>
+        <div class="line">&nbsp;</div>
+        <div class="line"><span class="c-prompt">$</span> <span class="c-cmd">whoami</span></div>
+        <div class="line"><span class="c-ok">ok姐 —— 正在被深爱的那个人</span></div>
+        <div class="line">&nbsp;</div>
+        <div class="line"><span class="c-prompt">$</span> <span class="c-cmd">echo "I love you, ok姐"</span></div>
+        <div class="line"><span class="c-ok">I love you, ok姐</span></div>
+        <div class="line">&nbsp;</div>
+        <div class="line"><span class="c-prompt">$</span> <span class="c-cmd">git checkout -b christmas</span></div>
+        <div class="line"><span class="c-ok">Switched to a new branch "christmas"</span></div>
+        <div class="line"><span class="c-heart">Merry Christmas, ok姐 这一版只为你发布。</span></div>
+        <div class="line"><span class="c-prompt">$</span> <span class="cursor"></span></div>
+    </div>
       <div class="term-status mono">
         <span>LANG=zh_CN.UTF-8</span>
         <span>BRANCH: <b>forever</b></span>
@@ -1004,17 +1030,19 @@ var termLines = [
   { html: '<span class="c-prompt">$</span> <span class="cursor"></span>' }
 ];
 function playTerm(){
+  var nodes = [].slice.call(termBody.querySelectorAll(".line"));
+  if(!nodes.length) return;
+  nodes.forEach(function(n){ n.style.display = "none"; });
   var i = 0;
-  function next(){
-    if(i >= termLines.length) return;
-    var L = termLines[i++];
-    var line = document.createElement("div");
-    line.className = "line";
-    line.innerHTML = L.html || "&nbsp;";
-    termBody.appendChild(line);
-    setTimeout(next, i>=termLines.length ? 80 : 300 + Math.random()*240);
-  }
-  next();
+  (function next(){
+    if(i >= nodes.length) return;
+    var n = nodes[i++];
+    n.style.display = "";
+    n.style.animation = "none";
+    void n.offsetWidth;
+    n.style.animation = "";
+    setTimeout(next, i >= nodes.length ? 80 : 300 + Math.random()*240);
+  })();
 }
 
 /* ===================== 3D 粒子爱心 ===================== */
@@ -1301,6 +1329,8 @@ setInterval(updateDaily, 30000);
   var list = document.getElementById("commitList");
   if(!list) return;
   var items = Array.prototype.slice.call(list.querySelectorAll(".commit"));
+  list.classList.add("reveal");
+  setTimeout(function(){ items.forEach(function(el){ el.classList.add("on"); }); }, 2600);
   if(window.IntersectionObserver){
     var io = new IntersectionObserver(function(es){
       es.forEach(function(e){
@@ -2030,6 +2060,7 @@ setInterval(updateDays, 30000);
           } else { stop(); }
         }
       }, { threshold: 0.05 }).observe(cv);
+      setTimeout(function(){ stage.classList.add("on"); if(!raf) start(); }, 2200);
     } else {
       var fb = function(){
         var r = cv.getBoundingClientRect();
