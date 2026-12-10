@@ -1100,34 +1100,37 @@ for(var i=0;i<N;i++){
   var sp = scatter();
   parts.push({ x:sp.x, y:sp.y, z:sp.z, tx:sp.x, ty:sp.y, tz:sp.z, mode:0, born:i });
 }
-var hTime = 0, hLast = 0;
-/* 兜底：先算好心形轮廓，rAF 被节流时也能看到形状 */
+var hTime = 0, hLast = 0, hRaf = false, hDead = false;
+/* 静态兜底：直接按参数方程铺满 1600 颗粒子，动画被系统停掉也是完整的心 */
 (function(){
-  var W = hc.width, H = hc.height, cx = W/2, cy = H/2 + 14, pts = [];
-  for(var a = 0; a <= Math.PI*2 + .02; a += .02){
-    var sx = 16*Math.pow(Math.sin(a),3);
-    var sy = 13*Math.cos(a) - 5*Math.cos(2*a) - 2*Math.cos(3*a) - Math.cos(4*a);
-    pts.push([cx + sx*13, cy - sy*12]);
+  var W = hc.width, H = hc.height, cx = W/2, cy = H/2 + 14;
+  function dotAt(t){
+    var sx = 16*Math.pow(Math.sin(t),3);
+    var sy = 13*Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t);
+    return [cx + sx*13, cy - sy*12];
   }
   window.__heartBase = function(){
     hctx.save();
-    hctx.globalAlpha = .28;
-    hctx.beginPath();
-    hctx.moveTo(pts[0][0], pts[0][1]);
-    for(var k=1;k<pts.length;k++) hctx.lineTo(pts[k][0], pts[k][1]);
-    hctx.closePath();
-    hctx.lineWidth = 1.2;
-    hctx.strokeStyle = "#D8D3CA";
-    hctx.stroke();
+    for(var i=0;i<1600;i++){
+      var d = dotAt(Math.random()*Math.PI*2);
+      var dep = .55 + Math.random()*.45;
+      hctx.globalAlpha = .30 + .55*dep;
+      hctx.fillStyle = (i%9===0) ? "#C6A468" : "#D8D3CA";
+      hctx.beginPath();
+      hctx.arc(d[0] + (Math.random()-.5)*3.2, d[1] + (Math.random()-.5)*3.2, 1.1 + dep*1.1, 0, Math.PI*2);
+      hctx.fill();
+    }
     hctx.restore();
   };
   hctx.clearRect(0,0,W,H);
   window.__heartBase();
 })();
 function heartDraw(){
+  if(hDead) return;
+  try{
   var W = hc.width, H = hc.height;
   hctx.clearRect(0,0,W,H);
-  if(window.__heartBase) window.__heartBase();
+  if(window.__heartBase && hTime < 1.0) window.__heartBase();
   hTime += .016;
   var theta = hTime*.5;
   var f = 640;
@@ -1152,8 +1155,9 @@ function heartDraw(){
     hctx.fill();
   }
   hctx.globalAlpha = 1;
+  }catch(e){ hDead = true; try{ if(window.__heartBase) window.__heartBase(); }catch(_e){} }
 }
-function heartLoop(){ hLast = Date.now(); heartDraw(); requestAnimationFrame(heartLoop); }
+function heartLoop(){ if(hDead) return; hRaf = true; hLast = Date.now(); heartDraw(); requestAnimationFrame(heartLoop); }
 var photoHeart = document.getElementById("photoHeart");
 var photoOn = false;
 function heartBurst(){
@@ -1185,7 +1189,7 @@ hc.addEventListener("click", function(){
   }
 });
 requestAnimationFrame(heartLoop);
-setInterval(function(){ if(Date.now() - hLast > 320) heartDraw(); }, 150);
+setInterval(function(){ if(hRaf && !hDead && Date.now() - hLast > 320) heartDraw(); }, 150);
 </script>
 <script>
 /* ===================== 02 解码 → 闪图 → 合成整块 ===================== */
@@ -2049,8 +2053,7 @@ setInterval(updateDays, 30000);
       build();
     }
 
-    function frame(now){
-      raf = requestAnimationFrame(frame);
+    function paint(now){
       if(!lastT) lastT = now;
       var dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
       rot += dt * 0.40;
@@ -2114,12 +2117,14 @@ setInterval(updateDays, 30000);
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = "source-over";
     }
+    function frame(now){ raf = requestAnimationFrame(frame); paint(now); }
 
     function start(){ if(raf) return; lastT = 0; raf = requestAnimationFrame(frame); }
     function stop(){ if(raf){ cancelAnimationFrame(raf); raf = 0; } }
 
     sprites = [sprite("214,168,96", 1), sprite("236,190,192", 1), sprite("255,242,228", 1)];
     layout();
+    paint(0);   /* 先静态画一帧：动画被停也能看到树 */
     if(window.addEventListener) window.addEventListener("resize", function(){ layout(); if(!raf && !started) {} });
     if(window.IntersectionObserver){
       new IntersectionObserver(function(es){
