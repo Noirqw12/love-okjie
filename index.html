@@ -559,6 +559,36 @@
     .xmas-block{padding:36px 16px 32px}
   }
 </style>
+<script>
+/* 轻量自检：只在出错时露出一条细提示，正常时完全不可见 */
+(function(){
+  window.__errs = [];
+  function paint(){
+    var el = document.getElementById("jserr");
+    if(!el){
+      el = document.createElement("div");
+      el.id = "jserr";
+      el.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:99999;padding:6px 10px;font:10px/1.5 Menlo,Consolas,monospace;color:#E8B4B8;background:rgba(30,10,12,.92);border-top:1px solid rgba(200,120,130,.5);word-break:break-all";
+      (document.body || document.documentElement).appendChild(el);
+    }
+    el.textContent = window.__errs.join("  |  ").slice(0, 260);
+  }
+  window.addEventListener("error", function(e){
+    window.__errs.push((e && e.message ? e.message : "err") + (e && e.lineno ? " @" + e.lineno : ""));
+    paint();
+  });
+  window.addEventListener("unhandledrejection", function(e){
+    window.__errs.push("promise: " + (e && e.reason ? e.reason : "?"));
+    paint();
+  });
+  setTimeout(function(){
+    if(!window.__boot){
+      window.__errs.push("脚本未跑完（boot 超时）");
+      paint();
+    }
+  }, 4000);
+})();
+</script>
 </head>
 <body>
 <canvas id="rain" aria-hidden="true"></canvas>
@@ -895,12 +925,15 @@
 var LOVE_START = "2026-09-02";
 var KNOW_START = "2026-05-02T22:38:00";   /* 认识她的那一刻：2026.5.02 晚上 22:38 */
 var HER = "ok姐";   /* 她的名字：页面里所有称呼都由这里生成 */
-
+</script>
+<script>
 /* ===================== 背景：漂浮光点粒子 ===================== */
 var rain = document.getElementById("rain");
 var rctx = rain.getContext("2d");
 var RW=0, RH=0, RDPR=1, rParts=[], rT=0;
 var rainOn = false, loveRain = [], rainTimer = null;   /* 键盘彩蛋：爱心雨 */
+</script>
+<script>
 /* ===== 圣诞飘雪（独立画布，雪花清晰不带拖尾） ===== */
 var snowCv = document.getElementById("snowc");
 var sctx = snowCv ? snowCv.getContext("2d") : null;
@@ -993,14 +1026,16 @@ function rainLoop(){
 window.addEventListener("resize", rainResize);
 rainResize();
 requestAnimationFrame(rainLoop);
-
+</script>
+<script>
 /* ===================== 滚动进度条 ===================== */
 var prog = document.getElementById("prog");
 window.addEventListener("scroll", function(){
   var h = document.documentElement.scrollHeight - window.innerHeight;
   prog.style.width = (h>0 ? (window.scrollY/h*100) : 0) + "%";
 });
-
+</script>
+<script>
 /* ===================== 终端打字 ===================== */
 var termBody = document.getElementById("termBody");
 var termLines = [
@@ -1044,7 +1079,8 @@ function playTerm(){
     setTimeout(next, i >= nodes.length ? 80 : 300 + Math.random()*240);
   })();
 }
-
+</script>
+<script>
 /* ===================== 3D 粒子爱心 ===================== */
 var hc = document.getElementById("heart3d");
 var hctx = hc.getContext("2d");
@@ -1064,18 +1100,41 @@ for(var i=0;i<N;i++){
   var sp = scatter();
   parts.push({ x:sp.x, y:sp.y, z:sp.z, tx:sp.x, ty:sp.y, tz:sp.z, mode:0, born:i });
 }
-var hTime = 0;
-function heartLoop(t){
-  requestAnimationFrame(heartLoop);
+var hTime = 0, hLast = 0;
+/* 兜底：先算好心形轮廓，rAF 被节流时也能看到形状 */
+(function(){
+  var W = hc.width, H = hc.height, cx = W/2, cy = H/2 + 14, pts = [];
+  for(var a = 0; a <= Math.PI*2 + .02; a += .02){
+    var sx = 16*Math.pow(Math.sin(a),3);
+    var sy = 13*Math.cos(a) - 5*Math.cos(2*a) - 2*Math.cos(3*a) - Math.cos(4*a);
+    pts.push([cx + sx*13, cy - sy*12]);
+  }
+  window.__heartBase = function(){
+    hctx.save();
+    hctx.globalAlpha = .28;
+    hctx.beginPath();
+    hctx.moveTo(pts[0][0], pts[0][1]);
+    for(var k=1;k<pts.length;k++) hctx.lineTo(pts[k][0], pts[k][1]);
+    hctx.closePath();
+    hctx.lineWidth = 1.2;
+    hctx.strokeStyle = "#D8D3CA";
+    hctx.stroke();
+    hctx.restore();
+  };
+  hctx.clearRect(0,0,W,H);
+  window.__heartBase();
+})();
+function heartDraw(){
   var W = hc.width, H = hc.height;
   hctx.clearRect(0,0,W,H);
+  if(window.__heartBase) window.__heartBase();
   hTime += .016;
   var theta = hTime*.5;
   var f = 640;
   for(var i=0;i<N;i++){
     var p = parts[i];
     /* 入场：依次从散点飞向心形（目标固定，粒子平滑收敛） */
-    if(p.mode===0 && p.born < (hTime*240 % 1700)){
+    if(p.mode===0 && p.born < hTime*1500){
       p.tx = heartTarget().x; p.ty = heartTarget().y; p.tz = heartTarget().z;
       p.mode = 1;
     }
@@ -1094,6 +1153,7 @@ function heartLoop(t){
   }
   hctx.globalAlpha = 1;
 }
+function heartLoop(){ hLast = Date.now(); heartDraw(); requestAnimationFrame(heartLoop); }
 var photoHeart = document.getElementById("photoHeart");
 var photoOn = false;
 function heartBurst(){
@@ -1125,7 +1185,9 @@ hc.addEventListener("click", function(){
   }
 });
 requestAnimationFrame(heartLoop);
-
+setInterval(function(){ if(Date.now() - hLast > 320) heartDraw(); }, 150);
+</script>
+<script>
 /* ===================== 02 解码 → 闪图 → 合成整块 ===================== */
 (function(){
   var btn = document.getElementById("decodeBtn");
@@ -1218,7 +1280,8 @@ requestAnimationFrame(heartLoop);
     }
   });
 })();
-
+</script>
+<script>
 /* ===================== 恋爱协议：签署 ===================== */
 (function(){
   var btn = document.getElementById("agreeBtn");
@@ -1261,7 +1324,8 @@ requestAnimationFrame(heartLoop);
     }, afterList + 1480);
   });
 })();
-
+</script>
+<script>
 /* ===================== 每日情话 + 倒计时 ===================== */
 var DAILY = [
   "if (想你的次数 > 0) { 我 = 正在想你 }",
@@ -1355,7 +1419,8 @@ setInterval(updateDaily, 30000);
     });
   });
 })();
-
+</script>
+<script>
 /* ===================== 键盘彩蛋：iloveyou（用物理键码，输入法不干扰） ===================== */
 var keySeq = "";
 var KEY_CODES = ["KeyI","KeyL","KeyO","KeyV","KeyE","KeyY","KeyO","KeyU"];   /* iloveyou 的物理键序 */
@@ -1373,7 +1438,8 @@ document.addEventListener("keydown", function(e){
     keySeq = "";   /* 敲错就重来 */
   }
 });
-
+</script>
+<script>
 /* ===================== 交互终端：真命令 ===================== */
 var itLog = document.getElementById("itLog");
 var itInput = document.getElementById("itInput");
@@ -1799,7 +1865,8 @@ document.querySelector(".interact-term").addEventListener("click", function(e){
   if(e.target.closest(".it-chip")) return;   /* 点按钮不弹键盘 */
   itInput.focus();
 });
-
+</script>
+<script>
 /* ===================== 全局点击粒子 ===================== */
 var fx = document.getElementById("rain");
 var fctx2 = fx.getContext("2d");
@@ -1851,7 +1918,8 @@ document.addEventListener("click", function(e){ burstAt(e.clientX, e.clientY); }
 window.addEventListener("resize", fxResize);
 fxResize();
 requestAnimationFrame(fxLoop2);
-
+</script>
+<script>
 /* ===================== 天数（自动更新） ===================== */
 function sinceDays(){
   var start = new Date(LOVE_START + "T00:00:00");
@@ -1885,7 +1953,8 @@ function updateDays(){
 }
 updateDays();
 setInterval(updateDays, 30000);
-
+</script>
+<script>
 /* ===================== 圣诞限定 xmas() ===================== */
 (function(){
   var HER_X = HER;
@@ -2092,7 +2161,8 @@ setInterval(updateDays, 30000);
   var gBtn = document.getElementById("giftBtn");
   if(gBtn) gBtn.addEventListener("click", window.openGift);
 })();
-
+</script>
+<script>
 /* ===================== 代码复制 ===================== */
 (function(){
   var btn = document.getElementById("edCopy");
@@ -2141,9 +2211,11 @@ setInterval(updateDays, 30000);
     try{ window.scrollTo({ top: 0, behavior: "smooth" }); }catch(e){ window.scrollTo(0, 0); }
   });
 })();
-
+</script>
+<script>
 /* ===================== 启动 ===================== */
 setTimeout(playTerm, 400);
+window.__boot = 1;
 </script>
 </body>
 </html>
