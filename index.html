@@ -404,7 +404,6 @@
     background:linear-gradient(180deg,rgba(198,164,104,.55),rgba(198,164,104,.20) 45%,rgba(198,164,104,.04))}
   .commit{position:relative;padding:9px 0 9px 2px;cursor:pointer;
     opacity:1;transition:opacity .7s ease,transform .7s ease}
-  .commit-list.reveal .commit{opacity:0;transform:translateY(10px)}
   .commit.on{opacity:1;transform:none}
   .commit::before{content:"";position:absolute;left:-20px;top:15px;width:7px;height:7px;border-radius:50%;
     background:#0A0A0B;border:1px solid rgba(198,164,104,.55);transition:.35s}
@@ -866,11 +865,11 @@
       <div class="noti">
         <div class="noti-bar"><i class="noti-dot"></i><span>love.daily</span><span class="noti-time">now</span></div>
         <p class="noti-title">今日推送 · <span id="dailyDate">----</span></p>
-        <p class="daily-line" id="dailyLine">// 正在编译今日情话……</p>
+        <p class="daily-line" id="dailyLine">if (想你的次数 &gt; 0) { 我 = 正在想你 }</p>
         <div class="noti-foot">
-          <span>认识 ok姐 · <b id="knowDays">-</b></span>
+          <span>认识 ok姐 · <b id="knowDays">222 天</b></span>
           <span style="opacity:.45">/</span>
-          <span>距纪念日 · <b id="countdownDays">-</b> 天</span>
+          <span>距纪念日 · <b id="countdownDays">143</b> 天</span>
         </div>
       </div>
       <div class="daily-acts">
@@ -1398,24 +1397,7 @@ setInterval(updateDaily, 30000);
   var list = document.getElementById("commitList");
   if(!list) return;
   var items = Array.prototype.slice.call(list.querySelectorAll(".commit"));
-  list.classList.add("reveal");
-  setTimeout(function(){ items.forEach(function(el){ el.classList.add("on"); }); }, 2600);
-  if(window.IntersectionObserver){
-    var io = new IntersectionObserver(function(es){
-      es.forEach(function(e){
-        if(e.isIntersecting){
-          var el = e.target;
-          var i = items.indexOf(el);
-          el.style.transitionDelay = (Math.max(0, i) * 90) + "ms";
-          el.classList.add("on");
-          io.unobserve(el);
-        }
-      });
-    }, { threshold: 0.25 });
-    items.forEach(function(el){ io.observe(el); });
-  } else {
-    items.forEach(function(el){ el.classList.add("on"); });
-  }
+  items.forEach(function(el, i){ el.style.transitionDelay = (i * 60) + "ms"; });
   items.forEach(function(el){
     el.addEventListener("click", function(){
       var was = el.classList.contains("open");
